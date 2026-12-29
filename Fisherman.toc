@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Fisherman
+## Notes: Prints your catch and skill-up chance in chat shortly after you cast Fishing. /fisherman
+## Author: Manae
+## Version: 1.7.0
+## SavedVariables: FishermanDB
+## IconTexture: 136245
+## X-Category: Professions
+
+Fisherman.lua

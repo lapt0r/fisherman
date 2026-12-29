@@ -1,0 +1,35 @@
+name: Release to CurseForge
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - 'v*.*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Clone project
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # needed for changelog generation
+
+    # Package the addon using the WoW Packager action
+    # This action is specifically designed for WoW addons and handles:
+    # - TOC file processing
+    # - Version detection
+    # - Zip file creation
+    # - Multiple platform uploads
+    - name: Package and release
+      uses: BigWigsMods/packager@v2
+      with:
+        # The -p flag specifies the CurseForge project ID
+        # You'll need to replace PROJECT_ID with your actual CurseForge project ID
+        args: -p PROJECT_ID
+      env:
+        # CurseForge API token - must be added to repository secrets
+        CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        # Optional: Also upload to GitHub releases
+        GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

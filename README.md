@@ -1,0 +1,31 @@
+# Fisherman
+
+A World of Warcraft: Forever addon that prints your real fishing odds in chat, a moment after you cast:
+
+`100% catch, 30% skill-up (33%) in Duskwood (134:66*+)`
+
+- **Catch chance** for your skill, gear and lure in the zone you are standing in
+- **Skill-up chance** per catch, with this session's actual rate in parentheses: green above the estimate, yellow equal, red below
+- **Your skill and bonus** (`134:66`), colored by catch chance: red below 80%, yellow 80-99%, green at 100%. If the bonus is green, more of it is wasted here.
+- **Bonus marks**: `*` uncommon fish (Fishing Rack), `**` rare fish (Fishing Hut), `+` a chance at extra fish (Luremaster with a lure on)
+
+It waits about two seconds before printing, so recasting at a pool gives you one line, not five.
+
+## Commands
+
+- `/fisherman` - turn the messages on or off
+- `/fisherman on`, `/fisherman off`
+
+## Where the numbers come from
+
+Blizzard has not published Forever's fishing formulas. Fisherman uses Classic's as the community has reconstructed them, so treat the percentages as good estimates:
+
+- Catch chance is skill - zone skill + 5, reaching 100% at 95 points over the zone. Zone skills are those in the [CMaNGOS](https://github.com/cmangos/classic-db) Classic database.
+- Skill-up chance is one point per (skill / 25 - 2) catches.
+- Areas that are new in Forever have no known fishing skill yet, and the message says so.
+
+If your results differ clearly over a long session, please open an issue with your numbers.
+
+## Changelog
+
+See [PATCH_NOTES.md](PATCH_NOTES.md) for version history and updates.
