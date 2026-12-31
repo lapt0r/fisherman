@@ -26,8 +26,7 @@ jobs:
       uses: BigWigsMods/packager@v2
       with:
         # The -p flag specifies the CurseForge project ID
-        # You'll need to replace PROJECT_ID with your actual CurseForge project ID
-        args: -p PROJECT_ID
+        args: -p 1924328
       env:
         # CurseForge API token - must be added to repository secrets
         CF_API_KEY: ${{ secrets.CF_API_KEY }}
