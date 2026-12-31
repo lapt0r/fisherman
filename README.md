@@ -11,6 +11,8 @@ A World of Warcraft: Forever addon that prints your real fishing odds in chat, a
 
 It waits about two seconds before printing, so recasting at a pool gives you one line, not five.
 
+When you fish up a trunk it prints its name in rainbow letters, with your trunk rate per catch this session and all time. The session rate is green when it beats your lifetime rate, white when equal and red when behind.
+
 ## Commands
 
 - `/fisherman` - turn the messages on or off

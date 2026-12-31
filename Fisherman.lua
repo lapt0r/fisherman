@@ -54,16 +54,29 @@ local PRESS = 0.28 -- press the key again, average user
 local EPSILON = 0.25
 local RECAST_WINDOW = LOOK + DECIDE + PRESS + EPSILON
 
+local TRUNKS = {
+	[20708] = true, -- Tightly Sealed Trunk
+	[21113] = true, -- Watertight Trunk
+	[21150] = true, -- Iron Bound Trunk
+	[21228] = true, -- Mithril Bound Trunk
+}
+
 local baseByName = {}
 local pendingPrint
 
 local GREEN, YELLOW, RED = "40ff40", "ffd200", "ff4040"
+local WHITE = "ffffff"
+local RAINBOW = { "ff4040", "ff9900", "ffff00", "40ff40", "40a0ff", "c060ff" }
 
 -- Skill-ups per catch since login. A print starts the count for a cast and a
 -- fishing loot window ends it, so casts that catch nothing never count.
 local session = { catches = 0, skillUps = 0 }
 local openRank -- skill at the last print, while its catch is still to come
 local caughtRank -- the same once caught, until the next print sees the result
+
+-- Catches and how many had a trunk: since login here, all time in db.trunks.
+local sessionTrunks = { catches = 0, trunks = 0 }
+local lootCounted, lootHadTrunk = false, false -- for the open loot window
 local db
 
 local function Print(msg)
@@ -96,9 +109,65 @@ local function UpdateSession(info)
 	openRank = info.rank < info.maxRank and info.rank or nil
 end
 
+-- One color per letter, skipping spaces. Walks whole UTF-8 characters, since
+-- item names are localized.
+local function Rainbow(text)
+	local index = 0
+	return (
+		text:gsub("[^%s\128-\191][\128-\191]*", function(letter)
+			index = index + 1
+			return Color(letter, RAINBOW[(index - 1) % #RAINBOW + 1])
+		end)
+	)
+end
+
+-- The name of the trunk in the open loot window, if there is one.
+local function FindTrunk()
+	for slot = 1, GetNumLootItems() do
+		local link = GetLootSlotLink(slot) -- nil for coins
+		local itemID = link and tonumber(link:match("item:(%d+)"))
+		if itemID and TRUNKS[itemID] then
+			return link:match("%[(.+)%]") or "Trunk"
+		end
+	end
+end
+
+-- "Iron Bound Trunk! 2.5% this session (1.3% lifetime)"
+local function PrintTrunk(name)
+	local function Rate(counts)
+		return floor(counts.trunks / counts.catches * 1000 + 0.5) / 10
+	end
+	-- Compared as shown, so equal means the two printed numbers match.
+	local rate, lifetime = Rate(sessionTrunks), Rate(db.trunks)
+	local color = rate > lifetime and GREEN or rate == lifetime and WHITE or RED
+	Print(
+		("%s %s this session (%.1f%% lifetime)"):format(Rainbow(name .. "!"), Color(("%.1f%%"):format(rate), color), lifetime)
+	)
+end
+
+-- Runs for both loot events, since auto-loot can empty the window before the
+-- second. Each window counts as one catch, with or without a trunk.
 local function OnLoot()
-	if openRank and IsFishingLoot() then
+	if not IsFishingLoot() then
+		return
+	end
+	if openRank then
 		caughtRank, openRank = openRank, nil
+	end
+
+	if not lootCounted then
+		lootCounted = true
+		sessionTrunks.catches = sessionTrunks.catches + 1
+		db.trunks.catches = db.trunks.catches + 1
+	end
+	local trunk = not lootHadTrunk and FindTrunk()
+	if trunk then
+		lootHadTrunk = true
+		sessionTrunks.trunks = sessionTrunks.trunks + 1
+		db.trunks.trunks = db.trunks.trunks + 1
+		if not db.disabled then
+			PrintTrunk(trunk)
+		end
 	end
 end
 
@@ -112,13 +181,10 @@ local function SkillUpPerCatch(info)
 end
 
 -- ", 15% skill-up (20%)": the estimate per catch, then this session's real rate.
--- Nothing at max skill; a lower cap is called out because training lifts it.
+-- Nothing while skill is capped.
 local function SkillUpText(info, canCatch)
-	if info.rank >= MAX_SKILL then
+	if info.rank >= MAX_SKILL or info.rank >= info.maxRank then
 		return ""
-	end
-	if info.rank >= info.maxRank then
-		return ", skill capped"
 	end
 	if not canCatch then
 		return ", 0% skill-up"
@@ -247,11 +313,13 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("LOOT_READY")
 events:RegisterEvent("LOOT_OPENED")
+events:RegisterEvent("LOOT_CLOSED")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 events:SetScript("OnEvent", function(_, event, _, _, spellID)
 	if event == "PLAYER_LOGIN" then
 		FishermanDB = FishermanDB or {}
 		db = FishermanDB
+		db.trunks = db.trunks or { catches = 0, trunks = 0 }
 		for base, areas in pairs(AREAS_BY_BASE) do
 			for _, areaID in ipairs(areas) do
 				local name = C_Map.GetAreaInfo(areaID)
@@ -263,6 +331,10 @@ events:SetScript("OnEvent", function(_, event, _, _, spellID)
 		return
 	end
 
+	if event == "LOOT_CLOSED" then
+		lootCounted, lootHadTrunk = false, false
+		return
+	end
 	if event == "LOOT_READY" or event == "LOOT_OPENED" then
 		OnLoot()
 		return

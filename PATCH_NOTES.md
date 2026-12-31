@@ -6,3 +6,4 @@
 - Initial public release for World of Warcraft: Forever
 - Prints catch chance, skill-up chance and session skill-up rate shortly after each cast
 - Marks camp fishing buffs and the Luremaster perk
+- Announces trunks, with session and lifetime trunk rates
