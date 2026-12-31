@@ -14,14 +14,11 @@ local CAST_DISTANCE = 15 -- the game only gives your position, not the bobber's
 local MERGE_RANGE = 25 -- catches this close together are the same pool
 local FORGET_RANGE = 40
 
-local RING_RANGE = 100 -- closer than this the minimap icon becomes a ring
-local RING_SIZE = 20
-local ICON_SIZE = 12
+local DOT_SIZE = 8
+local DOT = "Interface\\AddOns\\Fisherman\\Dot"
 local MAP_ICON_SIZE = 16
 local MAP_PIN_LEVEL = 2100 -- among the world map's own pins
 local ICON = 136245
-local RING = "Interface\\AddOns\\Fisherman\\Ring"
-local RING_COLOR = { 0.2, 1, 1 }
 
 -- Classic's pools by object ID, for clients that say which object it is.
 -- stylua: ignore
@@ -86,27 +83,13 @@ local function GetMinimapPin(index)
 	if not pin then
 		pin = CreateFrame("Frame", nil, Minimap)
 		pin:SetFrameLevel(Minimap:GetFrameLevel() + 3)
-		pin.texture = pin:CreateTexture(nil, "OVERLAY")
-		pin.texture:SetAllPoints(pin)
+		pin:SetSize(DOT_SIZE, DOT_SIZE)
+		local dot = pin:CreateTexture(nil, "OVERLAY")
+		dot:SetAllPoints(pin)
+		dot:SetTexture(DOT)
 		minimapPins[index] = pin
 	end
 	return pin
-end
-
-local function SetPinStyle(pin, isRing)
-	if pin.isRing == isRing then
-		return
-	end
-	pin.isRing = isRing
-	if isRing then
-		pin:SetSize(RING_SIZE, RING_SIZE)
-		pin.texture:SetTexture(RING)
-		pin.texture:SetVertexColor(RING_COLOR[1], RING_COLOR[2], RING_COLOR[3])
-	else
-		pin:SetSize(ICON_SIZE, ICON_SIZE)
-		pin.texture:SetTexture(ICON)
-		pin.texture:SetVertexColor(1, 1, 1)
-	end
 end
 
 local function RefreshNearby()
@@ -134,12 +117,10 @@ local function UpdateMinimap()
 		local cos, sin = math.cos(facing), math.sin(facing)
 
 		for _, pool in ipairs(nearby) do
-			local distance = Distance(n, w, pool.n, pool.w)
-			if distance < radius * 0.92 then
+			if Distance(n, w, pool.n, pool.w) < radius * 0.92 then
 				local x, y = (w - pool.w) * scale, (pool.n - n) * scale
 				shown = shown + 1
 				local pin = GetMinimapPin(shown)
-				SetPinStyle(pin, distance < RING_RANGE)
 				pin:ClearAllPoints()
 				pin:SetPoint("CENTER", Minimap, "CENTER", x * cos + y * sin, y * cos - x * sin)
 				pin:Show()

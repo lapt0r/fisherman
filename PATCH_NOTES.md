@@ -1,5 +1,10 @@
 # Fisherman - Patch Notes
 
+## [1.7.1] - 2026-12-31
+
+### [ENHANCEMENT]
+- Saved pools are now simple dots on the minimap at every distance
+
 ## [1.7.0] - 2026-12-31
 
 ### [FEATURE]

@@ -6,6 +6,9 @@ on:
       - 'v*.*.*'
       - 'v*.*'
 
+permissions:
+  contents: write  # lets the packager create the GitHub release
+
 jobs:
   release:
     runs-on: ubuntu-latest
