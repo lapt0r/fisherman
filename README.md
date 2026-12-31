@@ -13,10 +13,18 @@ It waits about two seconds before printing, so recasting at a pool gives you one
 
 When you fish up a trunk it prints its name in rainbow letters, with your trunk rate per catch this session and all time. The session rate is green when it beats your lifetime rate, white when equal and red when behind.
 
+## Fishing pools
+
+Fisherman remembers the pools you fish and marks them on the world map and minimap. On the minimap a pool is a fish icon from afar and a ring once you are within 100 yards, so you can see whether one is up inside it.
+
+Move the mouse over a pool before you fish it. That is how Fisherman knows it is a pool, because the game does not say where a catch came from. Spots are estimated from where you stood and get more accurate each time you fish the pool.
+
 ## Commands
 
 - `/fisherman` - turn the messages on or off
 - `/fisherman on`, `/fisherman off`
+- `/fisherman pools` - show or hide saved pools on your maps
+- `/fisherman forget` - remove the saved pool closest to you
 
 ## Where the numbers come from
 

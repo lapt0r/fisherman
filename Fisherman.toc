@@ -7,4 +7,5 @@
 ## IconTexture: 136245
 ## X-Category: Professions
 
+Pools.lua
 Fisherman.lua

@@ -5,6 +5,8 @@
 -- (CMaNGOS, MaNGOS Zero and AzerothCore agree on every one); Blizzard hasn't
 -- published Forever's.
 
+local _, ns = ...
+
 local FISHING_SKILL_LINE = 356
 local FISHING_SPELL = 7620
 local MAX_SKILL = 300
@@ -159,6 +161,11 @@ local function OnLoot()
 		lootCounted = true
 		sessionTrunks.catches = sessionTrunks.catches + 1
 		db.trunks.catches = db.trunks.catches + 1
+
+		local newPool = ns.OnFishingCatch()
+		if newPool and not db.disabled then
+			Print(newPool .. " added to your maps.")
+		end
 	end
 	local trunk = not lootHadTrunk and FindTrunk()
 	if trunk then
@@ -302,8 +309,18 @@ SlashCmdList.FISHERMAN = function(input)
 		db.disabled = not db.disabled
 	elseif command == "on" or command == "off" then
 		db.disabled = command == "off"
+	elseif command == "pools" then
+		Print(ns.TogglePools() and "pools shown on your maps." or "pools hidden from your maps.")
+		return
+	elseif command == "forget" then
+		local name = ns.ForgetPool()
+		Print(name and (name .. " removed from your maps.") or "no saved pool close by.")
+		return
 	else
-		Print("/fisherman to toggle, or /fisherman on | off")
+		Print("commands:")
+		print("  /fisherman - turn messages on or off (or: on, off)")
+		print("  /fisherman pools - show or hide saved pools on your maps")
+		print("  /fisherman forget - remove the saved pool closest to you")
 		return
 	end
 	Print(db.disabled and "off." or "on.")
@@ -320,6 +337,8 @@ events:SetScript("OnEvent", function(_, event, _, _, spellID)
 		FishermanDB = FishermanDB or {}
 		db = FishermanDB
 		db.trunks = db.trunks or { catches = 0, trunks = 0 }
+		db.pools = db.pools or { maps = {} }
+		ns.StartPools(db.pools)
 		for base, areas in pairs(AREAS_BY_BASE) do
 			for _, areaID in ipairs(areas) do
 				local name = C_Map.GetAreaInfo(areaID)
@@ -340,10 +359,11 @@ events:SetScript("OnEvent", function(_, event, _, _, spellID)
 		return
 	end
 
-	if not db or db.disabled or issecretvalue(spellID) then
+	if not db or issecretvalue(spellID) or not IsFishing(C_Spell.GetSpellName(spellID)) then
 		return
 	end
-	if IsFishing(C_Spell.GetSpellName(spellID)) then
+	ns.OnFishingCast()
+	if not db.disabled then
 		QueuePrint()
 	end
 end)
