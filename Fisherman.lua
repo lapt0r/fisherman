@@ -323,6 +323,9 @@ SlashCmdList.FISHERMAN = function(input)
 	elseif command == "pools" then
 		Print(ns.TogglePools() and "pools shown on your maps." or "pools hidden from your maps.")
 		return
+	elseif command == "tournament" then
+		Print(ns.ToggleTournament() and "tournament timer shown." or "tournament timer hidden.")
+		return
 	elseif command == "forget" then
 		local name = ns.ForgetPool()
 		Print(name and (name .. " removed from your maps.") or "no saved pool close by.")
@@ -332,6 +335,7 @@ SlashCmdList.FISHERMAN = function(input)
 		print("  /fisherman - turn messages on or off (or: on, off)")
 		print("  /fisherman pools - show or hide saved pools on your maps")
 		print("  /fisherman forget - remove the saved pool closest to you")
+		print("  /fisherman tournament - show or hide the tournament timer")
 		return
 	end
 	Print(db.disabled and "off." or "on.")
@@ -350,6 +354,8 @@ events:SetScript("OnEvent", function(_, event, _, _, spellID)
 		db.trunks = db.trunks or { catches = 0, trunks = 0 }
 		db.pools = db.pools or { maps = {} }
 		ns.StartPools(db.pools)
+		db.tournament = db.tournament or {}
+		ns.StartTournament(db.tournament)
 		for base, areas in pairs(AREAS_BY_BASE) do
 			for _, areaID in ipairs(areas) do
 				local name = C_Map.GetAreaInfo(areaID)

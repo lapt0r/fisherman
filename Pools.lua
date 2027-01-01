@@ -42,11 +42,21 @@ local POOL_NAMES = {
 	"^Patch of Elemental Water$",
 }
 
--- How long a pool takes to come back once fished out, in seconds: none before
--- the first time, nearly all by the second. From El's Extreme Anglin' and the
--- CMaNGOS database, both for Classic; the quick one is for low level zones.
-local RESPAWN = { 40 * 60, 90 * 60 }
-local QUICK_RESPAWN = { 90, 10 * 60 }
+-- How long a pool takes to come back once fished out, in seconds. From El's
+-- Extreme Anglin' and the CMaNGOS database, both for Classic; the quick one is
+-- for low level zones.
+local RESPAWN = 65 * 60
+local QUICK_RESPAWN = 6 * 60
+local DUE_SOON = 3 * 60
+-- Respawns may speed up when a zone is busy, so each zone has a multiplier on the
+-- times above, learned from pools found back early. Finding one back late says
+-- nothing, as it may have been up for long, so the multiplier only ever goes down
+-- from 1 and drifts back by half in this time.
+local LOAD_HALF_LIFE = 2 * 60 * 60
+local LOAD_WEIGHT = 1 / 3 -- of one early pool; single respawns vary a lot
+local LOAD_MIN = 0.25
+local STILL_UP_TIME = 3 -- a pool seen this long after a catch was not emptied by it
+
 -- Other players fish too, unseen. Certainty about a pool being up halves in this
 -- time, drifting back to unknown.
 local DOUBT_HALF_LIFE = 45 * 60
@@ -66,9 +76,10 @@ local COLOR_INTERVAL = 60
 
 local LIKELY = { 0.25, 1, 0.35 }
 local UNKNOWN = { 0.3, 0.6, 1 }
+local SOON = { 1, 0.85, 0.1 }
 local UNLIKELY = { 1, 0.25, 0.25 }
 
-local db -- { hidden = bool, maps = { [world map ID] = { { n, w, name, catches, fished, seen, quick }, ... } } }
+local db -- { hidden = bool, maps = { [world map ID] = { { n, w, name, catches, fished, seen, quick, ... }, ... } } }
 local hovered -- the pool last under the mouse: { name, time, n, w }
 local cast -- where the line was last cast from: { n, w, map, facing }
 local current -- the pool being fished: { pool, time, active, catches, n, w }
@@ -99,32 +110,61 @@ local function FindNearest(map, n, w, range, name)
 	return nearest, nearestIndex
 end
 
--- Chance that a pool is up: 0 to 1, where 0.5 is no idea. Times are kept in
--- server time, so they hold across sessions.
-local function SpawnChance(pool, now)
+local function GetLoad(zone, now)
+	local load = zone and db.load[zone]
+	if not load then
+		return 1
+	end
+	return 1 - (1 - load.multiplier) * 0.5 ^ (math.max(0, now - load.time) / LOAD_HALF_LIFE)
+end
+
+local function RespawnTime(pool, now)
+	return (pool.quick and QUICK_RESPAWN or RESPAWN) * GetLoad(pool.zone, now)
+end
+
+-- Called when a saved pool is seen up. It tells how fast pools return only if it
+-- was fished out and others were fished since, and only the first time.
+local function LearnLoad(pool, now)
+	if not pool.fished or not pool.zone or pool.isLearned or pool.wasLeftUp or db.visit <= pool.visit then
+		return
+	end
+	pool.isLearned = true
+	local load = GetLoad(pool.zone, now)
+	local ratio = (now - pool.fished) / (pool.quick and QUICK_RESPAWN or RESPAWN)
+	if ratio < load then
+		db.load[pool.zone] = { multiplier = math.max(LOAD_MIN, load + (ratio - load) * LOAD_WEIGHT), time = now }
+	end
+end
+
+-- The guess at whether a pool is up, as a color and words for it. Times are kept
+-- in server time, so they hold across sessions.
+local function GuessState(pool, now)
 	local upSince
 	if pool.seen and pool.seen > (pool.fished or 0) then
 		upSince = pool.seen
 	elseif pool.fished then
-		local respawn = pool.quick and QUICK_RESPAWN or RESPAWN
-		local elapsed = now - pool.fished
-		if elapsed < respawn[2] then
-			return math.max(0, (elapsed - respawn[1]) / (respawn[2] - respawn[1]))
+		upSince = pool.fished + RespawnTime(pool, now)
+		local left = upSince - now
+		if left > DUE_SOON then
+			return UNLIKELY[1], UNLIKELY[2], UNLIKELY[3], "Probably not up"
+		elseif left > 0 then
+			return SOON[1], SOON[2], SOON[3], "Due back soon"
 		end
-		upSince = pool.fished + respawn[2]
 	else
-		return 0.5
+		return UNKNOWN[1], UNKNOWN[2], UNKNOWN[3], "Could be up"
 	end
-	return 0.5 + 0.5 * 0.5 ^ (math.max(0, now - upSince) / DOUBT_HALF_LIFE)
+
+	-- Green when just back, fading to blue.
+	local certainty = 0.5 ^ (math.max(0, now - upSince) / DOUBT_HALF_LIFE)
+	return UNKNOWN[1] + (LIKELY[1] - UNKNOWN[1]) * certainty,
+		UNKNOWN[2] + (LIKELY[2] - UNKNOWN[2]) * certainty,
+		UNKNOWN[3] + (LIKELY[3] - UNKNOWN[3]) * certainty,
+		certainty >= 0.3 and "Probably up" or "Could be up"
 end
 
--- Red through blue to green.
-local function ChanceColor(chance)
-	local from, to, mix = UNLIKELY, UNKNOWN, chance * 2
-	if chance > 0.5 then
-		from, to, mix = UNKNOWN, LIKELY, chance * 2 - 1
-	end
-	return from[1] + (to[1] - from[1]) * mix, from[2] + (to[2] - from[2]) * mix, from[3] + (to[3] - from[3]) * mix
+local function ColorDot(pin)
+	local red, green, blue = GuessState(pin.pool, GetServerTime())
+	pin.dot:SetVertexColor(red, green, blue)
 end
 
 -- Minimap ---------------------------------------------------------------------
@@ -191,7 +231,7 @@ local function UpdateMinimap()
 				local pin = GetMinimapPin(shown)
 				if pin.pool ~= pool or pin.colorVersion ~= colorVersion then
 					pin.pool, pin.colorVersion = pool, colorVersion
-					pin.dot:SetVertexColor(ChanceColor(SpawnChance(pool, GetServerTime())))
+					ColorDot(pin)
 				end
 				pin:ClearAllPoints()
 				pin:SetPoint("CENTER", Minimap, "CENTER", x * cos + y * sin, y * cos - x * sin)
@@ -234,17 +274,12 @@ end
 
 local mapPins = {}
 
-local function DescribeChance(pool, now)
-	local chance = SpawnChance(pool, now)
-	local text = chance >= 0.65 and "Probably up" or chance <= 0.35 and "Probably not up" or "Could be up"
-	if not pool.fished then
-		return text
-	end
+local function DescribeFished(pool, now)
 	local minutes = math.floor((now - pool.fished) / 60)
 	if minutes < 120 then
-		return ("%s - fished %d min ago"):format(text, minutes)
+		return (" - fished %d min ago"):format(minutes)
 	end
-	return ("%s - fished %d hours ago"):format(text, math.floor(minutes / 60))
+	return (" - fished %d hours ago"):format(math.floor(minutes / 60))
 end
 
 local function GetMapPin(index)
@@ -261,7 +296,15 @@ local function GetMapPin(index)
 			local now = GetServerTime()
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetText(self.pool.name)
-			GameTooltip:AddLine(DescribeChance(self.pool, now), ChanceColor(SpawnChance(self.pool, now)))
+			local red, green, blue, text = GuessState(self.pool, now)
+			if self.pool.fished then
+				text = text .. DescribeFished(self.pool, now)
+			end
+			GameTooltip:AddLine(text, red, green, blue)
+			if GetLoad(self.pool.zone, now) < 0.95 then
+				local minutes = math.floor(RespawnTime(self.pool, now) / 60 + 0.5)
+				GameTooltip:AddLine(("Pools here are returning faster: about %d min"):format(minutes), 1, 1, 1)
+			end
 			GameTooltip:AddLine(("%d recorded"):format(self.pool.catches), 1, 1, 1)
 			GameTooltip:Show()
 		end)
@@ -295,7 +338,6 @@ local function RefreshWorldMap()
 		return
 	end
 	local shown = 0
-	local now = GetServerTime()
 	local uiMap = WorldMapFrame:GetMapID()
 	if uiMap and not db.hidden then
 		for map, pools in pairs(db.maps) do
@@ -305,7 +347,7 @@ local function RefreshWorldMap()
 					shown = shown + 1
 					local pin = GetMapPin(shown)
 					pin.pool, pin.x, pin.y = pool, position.x, position.y
-					pin.dot:SetVertexColor(ChanceColor(SpawnChance(pool, now)))
+					ColorDot(pin)
 					pin:Show()
 				end
 			end
@@ -353,8 +395,13 @@ local function OnObjectTooltip(_, data)
 		-- It is up right now.
 		local known = FindNearest(map, n, w, SEEN_RANGE, name)
 		local isFishingIt = current and current.pool == known and GetTime() - current.active < FISHING_LOCKOUT
-		if known and not isFishingIt then
+		if isFishingIt then
+			if GetTime() - current.time > STILL_UP_TIME then
+				known.wasLeftUp = true
+			end
+		elseif known then
 			local now = GetServerTime()
+			LearnLoad(known, now)
 			local seen = known.seen or 0
 			-- The tooltip repeats while the mouse rests there; once a minute will do.
 			if seen <= (known.fished or 0) or now - seen >= COLOR_INTERVAL then
@@ -382,6 +429,9 @@ end
 local function MarkFished(pool)
 	pool.fished = GetServerTime()
 	pool.quick = ns.IsQuickRespawnZone() or nil
+	pool.zone = C_Map.GetBestMapForUnit("player")
+	pool.visit = db.visit
+	pool.isLearned, pool.wasLeftUp = nil, nil
 end
 
 -- More catches from the pool already being fished, without hovering it again.
@@ -425,6 +475,9 @@ function ns.OnFishingCatch()
 		db.maps[from.map] = db.maps[from.map] or {}
 		table.insert(db.maps[from.map], saved)
 	end
+	if not current or current.pool ~= saved then
+		db.visit = db.visit + 1
+	end
 	current = { pool = saved, time = GetTime(), active = GetTime(), catches = 1, n = from.n, w = from.w }
 	MarkFished(saved)
 	Refresh()
@@ -455,6 +508,8 @@ end
 
 function ns.StartPools(savedPools)
 	db = savedPools
+	db.visit = db.visit or 0 -- counts changes of pool, to tell a return from a stay
+	db.load = db.load or {} -- by zone: { multiplier, time }
 	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Object, OnObjectTooltip)
 	StartMinimap()
 	WorldMapFrame:HookScript("OnShow", RefreshWorldMap)

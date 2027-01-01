@@ -19,13 +19,20 @@ Fisherman remembers the pools you fish and marks them with dots on the world map
 
 The color is a guess at whether the pool is up:
 
+- **Red**: probably not up. You fished it recently.
+- **Yellow**: should be back within 3 minutes.
 - **Green**: probably up. You just saw it, or it has had time to come back.
 - **Blue**: no idea. It hasn't been fished by you lately, and others may have.
-- **Red**: probably not up. You fished it recently.
 
-Blizzard doesn't publish respawn times. These use Classic research: 40 to 90 minutes in most zones, and a few minutes in the lowest level ones.
+Blizzard doesn't publish respawn times. These use Classic research: about 65 minutes in most zones, and about 6 in the lowest level ones.
+
+If you come back to a pool and it has already returned early, Fisherman shortens its estimate for that zone, in case respawns are faster when it is busy. The change wears off over a few hours.
 
 Move the mouse over a pool before you fish it. That is how Fisherman knows it is a pool, because the game does not say where a catch came from. Spots are estimated from where you stood and get more accurate each time you fish the pool.
+
+## Stranglethorn Fishing Extravaganza
+
+A countdown to the next tournament sits to the left of the buff bar, with its times read from the in-game calendar. It doubles in size and turns orange five minutes before the start, and red at three. Click the name to open the event in the calendar, or shift-click to link it in chat.
 
 ## Commands
 
@@ -33,6 +40,7 @@ Move the mouse over a pool before you fish it. That is how Fisherman knows it is
 - `/fisherman on`, `/fisherman off`
 - `/fisherman pools` - show or hide saved pools on your maps
 - `/fisherman forget` - remove the saved pool closest to you
+- `/fisherman tournament` - show or hide the tournament timer
 
 ## Where the numbers come from
 

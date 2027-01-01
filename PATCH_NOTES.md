@@ -1,5 +1,14 @@
 # Fisherman - Patch Notes
 
+## [1.9.0] - 2026-12-31
+
+### [FEATURE]
+- Countdown to the Stranglethorn Fishing Extravaganza beside the buff bar
+
+### [ENHANCEMENT]
+- Pools due back within 3 minutes are yellow, then turn green
+- Respawn estimates adapt to each zone when pools come back early
+
 ## [1.8.0] - 2026-12-31
 
 ### [FEATURE]

@@ -2,10 +2,11 @@
 ## Title: Fisherman
 ## Notes: Prints your catch and skill-up chance in chat shortly after you cast Fishing. /fisherman
 ## Author: Manae
-## Version: 1.8.0
+## Version: 1.9.0
 ## SavedVariables: FishermanDB
 ## IconTexture: 136245
 ## X-Category: Professions
 
 Pools.lua
+Tournament.lua
 Fisherman.lua
