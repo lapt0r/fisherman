@@ -153,12 +153,13 @@ try {
     # Update patch notes and TOC version
     Update-PatchNotes $nextVersion $Description
     Update-TocVersion $nextVersion
+    & "$PSScriptRoot\build-description.ps1" -NoClipboard
 
     # Validate version consistency
     Test-VersionConsistency $nextVersion
 
     # Stage updated files
-    git add "PATCH_NOTES.md" "Fisherman.toc"
+    git add "PATCH_NOTES.md" "Fisherman.toc" "CURSEFORGE.md"
     Write-Host "[OK] Staged PATCH_NOTES.md and Fisherman.toc" -ForegroundColor Green
 
     # Create commit

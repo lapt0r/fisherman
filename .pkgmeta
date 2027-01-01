@@ -1,0 +1,12 @@
+package-as: Fisherman
+
+# Shown as the changelog of each file on CurseForge.
+manual-changelog:
+  filename: PATCH_NOTES.md
+  markup-type: markdown
+
+ignore:
+  - DESCRIPTION.md
+  - CURSEFORGE.md
+  - build-description.ps1
+  - ship.ps1

@@ -41,6 +41,10 @@ jobs:
           exit 1
         fi
 
+    - name: Check that the CurseForge description is built
+      shell: pwsh
+      run: ./build-description.ps1 -Check
+
     # Lua linting with StyLua
     - name: Install StyLua
       run: |
