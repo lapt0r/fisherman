@@ -15,7 +15,15 @@ When you fish up a trunk it prints its name in rainbow letters, with your trunk 
 
 ## Fishing pools
 
-Fisherman remembers the pools you fish and marks them with aqua dots on the world map and minimap. Mouse over a dot on the world map for its name. A mark means a pool has been there before, not that one is up right now.
+Fisherman remembers the pools you fish and marks them with dots on the world map and minimap. Mouse over a dot on the world map for details.
+
+The color is a guess at whether the pool is up:
+
+- **Green**: probably up. You just saw it, or it has had time to come back.
+- **Blue**: no idea. It hasn't been fished by you lately, and others may have.
+- **Red**: probably not up. You fished it recently.
+
+Blizzard doesn't publish respawn times. These use Classic research: 40 to 90 minutes in most zones, and a few minutes in the lowest level ones.
 
 Move the mouse over a pool before you fish it. That is how Fisherman knows it is a pool, because the game does not say where a catch came from. Spots are estimated from where you stood and get more accurate each time you fish the pool.
 

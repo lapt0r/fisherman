@@ -10,6 +10,7 @@ local _, ns = ...
 local FISHING_SKILL_LINE = 356
 local FISHING_SPELL = 7620
 local MAX_SKILL = 300
+local QUICK_RESPAWN_BASE = -20
 
 -- Camp buffs that add better fish to the catch, best first. Skill has no such
 -- tiers: past 100% it changes nothing about what you catch.
@@ -249,6 +250,19 @@ local function BonusMarks()
 	return marks ~= "" and "|cff40ff40" .. marks .. "|r" or ""
 end
 
+-- A subzone with its own value overrides the zone around it.
+local function CurrentPlace()
+	local zone, subzone = GetRealZoneText(), GetSubZoneText()
+	local place = baseByName[subzone] and subzone or zone
+	return place, baseByName[place]
+end
+
+-- Pools come back within minutes in the lowest zones.
+function ns.IsQuickRespawnZone()
+	local _, base = CurrentPlace()
+	return base ~= nil and base <= QUICK_RESPAWN_BASE
+end
+
 local function PrintOdds()
 	local info = C_SkillInfo.GetSkillLineInfoByID(FISHING_SKILL_LINE)
 	if not info then
@@ -257,12 +271,9 @@ local function PrintOdds()
 
 	UpdateSession(info)
 
-	-- A subzone with its own value overrides the zone around it.
-	local zone, subzone = GetRealZoneText(), GetSubZoneText()
-	local place = baseByName[subzone] and subzone or zone
-	local base = baseByName[place]
+	local place, base = CurrentPlace()
 	if not base then
-		Print(("no known fishing level for %s%s%s"):format(zone, SkillUpText(info, true), BonusMarks()))
+		Print(("no known fishing level for %s%s%s"):format(place, SkillUpText(info, true), BonusMarks()))
 		return
 	end
 

@@ -1,5 +1,13 @@
 # Fisherman - Patch Notes
 
+## [1.8.0] - 2026-12-31
+
+### [FEATURE]
+- Pool dots are colored by how likely the pool is to be up: green likely, blue unknown, red unlikely
+
+### [PERFORMANCE]
+- The minimap dots do almost no work while you stand still or have no pools nearby
+
 ## [1.7.2] - 2026-12-31
 
 ### [ENHANCEMENT]
