@@ -16,9 +16,8 @@ local FORGET_RANGE = 40
 
 local DOT_SIZE = 8
 local DOT = "Interface\\AddOns\\Fisherman\\Dot"
-local MAP_ICON_SIZE = 16
+local MAP_DOT_SIZE = 10
 local MAP_PIN_LEVEL = 2100 -- among the world map's own pins
-local ICON = 136245
 
 -- Classic's pools by object ID, for clients that say which object it is.
 -- stylua: ignore
@@ -157,10 +156,10 @@ local function GetMapPin(index)
 	if not pin then
 		pin = CreateFrame("Frame", nil, WorldMapFrame:GetCanvas())
 		pin:SetFrameLevel(MAP_PIN_LEVEL)
-		pin:SetSize(MAP_ICON_SIZE, MAP_ICON_SIZE)
-		local icon = pin:CreateTexture(nil, "OVERLAY")
-		icon:SetAllPoints(pin)
-		icon:SetTexture(ICON)
+		pin:SetSize(MAP_DOT_SIZE, MAP_DOT_SIZE)
+		local dot = pin:CreateTexture(nil, "OVERLAY")
+		dot:SetAllPoints(pin)
+		dot:SetTexture(DOT)
 		pin:SetScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetText(self.pool.name)

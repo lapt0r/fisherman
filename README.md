@@ -15,7 +15,7 @@ When you fish up a trunk it prints its name in rainbow letters, with your trunk 
 
 ## Fishing pools
 
-Fisherman remembers the pools you fish and marks them on the world map with a fish icon and on the minimap with an aqua dot. A mark means a pool has been there before, not that one is up right now.
+Fisherman remembers the pools you fish and marks them with aqua dots on the world map and minimap. Mouse over a dot on the world map for its name. A mark means a pool has been there before, not that one is up right now.
 
 Move the mouse over a pool before you fish it. That is how Fisherman knows it is a pool, because the game does not say where a catch came from. Spots are estimated from where you stood and get more accurate each time you fish the pool.
 

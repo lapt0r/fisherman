@@ -1,5 +1,10 @@
 # Fisherman - Patch Notes
 
+## [1.7.2] - 2026-12-31
+
+### [ENHANCEMENT]
+- Saved pools are now dots on the world map too, instead of fishing icons
+
 ## [1.7.1] - 2026-12-31
 
 ### [ENHANCEMENT]
